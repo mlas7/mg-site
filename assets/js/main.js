@@ -4,7 +4,7 @@
   const root = document.documentElement;
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const motion = { offscreen: false };
+  const motion = { userPaused: false, offscreen: false };
 
   const yearEl = document.querySelector("[data-year]");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -15,7 +15,7 @@
   const flap = (el, text) => {
     if (!el) return;
     clearInterval(flapTimers.get(el));
-    if (reducedMotion.matches) {
+    if (reducedMotion.matches || motion.userPaused) {
       el.textContent = text;
       return;
     }
@@ -92,6 +92,8 @@
   const originEl = route ? route.querySelector("[data-origin]") : null;
   const destinationEl = route ? route.querySelector("[data-destination]") : null;
   const board = document.querySelector("[data-board]");
+  const toggle = document.querySelector("[data-motion-toggle]");
+  const toggleLabel = toggle ? toggle.querySelector("[data-motion-label]") : null;
 
   const MODE_NAMES = { sea: "Sea", air: "Air", land: "Land" };
 
@@ -193,7 +195,7 @@
   };
 
   const applyMotion = () => {
-    const paused = motion.offscreen || document.hidden;
+    const paused = motion.userPaused || motion.offscreen || document.hidden;
     root.dataset.motion = paused ? "paused" : "running";
     if (paused) {
       cancelAnimationFrame(rafId);
@@ -204,6 +206,17 @@
   };
 
   if (animation && !reducedMotion.matches) {
+    if (toggle) {
+      toggle.hidden = false;
+      toggle.addEventListener("click", () => {
+        motion.userPaused = !motion.userPaused;
+        if (toggleLabel) {
+          toggleLabel.textContent = motion.userPaused ? "Play animation" : "Pause animation";
+        }
+        applyMotion();
+      });
+    }
+
     if (board) {
       new IntersectionObserver((entries) => {
         motion.offscreen = !entries[0].isIntersecting;
